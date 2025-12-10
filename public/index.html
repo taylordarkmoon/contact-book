@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Книга контактов</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>📒 Книга контактов</h1>
+        
+        <div class="add-contact">
+            <h2>Добавить контакт</h2>
+            <input type="text" id="name" placeholder="Имя">
+            <input type="text" id="phone" placeholder="Телефон">
+            <input type="text" id="email" placeholder="Email">
+            <button onclick="addContact()">Добавить</button>
+        </div>
+        
+        <div class="contacts-list">
+            <h2>Все контакты</h2>
+            <div id="contacts"></div>
+        </div>
+    </div>
+
+    <script>
+        window.onload = loadContacts;
+        
+        async function loadContacts() {
+            const response = await fetch('/api/contacts');
+            const contacts = await response.json();
+            
+            const container = document.getElementById('contacts');
+            container.innerHTML = '';
+            
+            contacts.forEach(contact => {
+                const div = document.createElement('div');
+                div.className = 'contact';
+                div.innerHTML = `
+                    <strong>${contact.name}</strong><br>
+                    📞 ${contact.phone}<br>
+                    📧 ${contact.email || 'нет'}<br>
+                    <button onclick="editContact(${contact.id})">Изменить</button>
+                    <button onclick="deleteContact(${contact.id})">Удалить</button>
+                    <hr>
+                `;
+                container.appendChild(div);
+            });
+        }
+        
+        async function addContact() {
+            const name = document.getElementById('name').value;
+            const phone = document.getElementById('phone').value;
+            const email = document.getElementById('email').value;
+            
+            if (!name || !phone) {
+                alert('Заполните имя и телефон');
+                return;
+            }
+            
+            await fetch('/api/contacts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, phone, email })
+            });
+            
+            document.getElementById('name').value = '';
+            document.getElementById('phone').value = '';
+            document.getElementById('email').value = '';
+            
+            loadContacts();
+        }
+        
+        async function deleteContact(id) {
+            if (!confirm('Удалить контакт?')) return;
+            
+            await fetch(`/api/contacts/${id}`, {
+                method: 'DELETE'
+            });
+            
+            loadContacts();
+        }
+        
+        async function editContact(id) {
+            const newName = prompt('Новое имя:');
+            const newPhone = prompt('Новый телефон:');
+            const newEmail = prompt('Новый email:');
+            
+            if (newName || newPhone || newEmail) {
+                await fetch(`/api/contacts/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        name: newName, 
+                        phone: newPhone, 
+                        email: newEmail 
+                    })
+                });
+                
+                loadContacts();
+            }
+        }
+    </script>
+</body>
+</html>
